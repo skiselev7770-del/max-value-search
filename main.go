@@ -66,16 +66,15 @@ func maximum(data []int) int {
 
 // maxChunks returns the maximum number of elements in a chunks.
 func maxChunks(data []int) int {
-	// ваш код здесь
 	lengthData := len(data)
-
 	if lengthData <= 0 {
 		fmt.Println("входные данные не могут быть меньше или равны 0")
 		return 0
 	}
 
-	ch := make(chan []int, CHUNKS)
 	chunkSize := lengthData / CHUNKS
+	var wg sync.WaitGroup
+	maxNums := make([]int, CHUNKS)
 
 	for i := 0; i < CHUNKS; i++ {
 		start := chunkSize * i
@@ -88,28 +87,17 @@ func maxChunks(data []int) int {
 			end = lengthData
 		}
 
-		ch <- data[start:end]
-	}
-
-	var wg sync.WaitGroup
-	maxNums := make([]int, CHUNKS)
-
-	for i := 0; i < CHUNKS; i++ {
 		wg.Add(1)
-		go func(idx int) {
+		go func(idx int, chunk []int) {
 			defer wg.Done()
-			localMax := maximum(<-ch)
-			maxNums[idx] = localMax
+			maxNums[idx] = maximum(chunk)
 
-		}(i)
+		}(i, data[start:end])
 	}
 
-	close(ch)
 	wg.Wait()
 
-	globalMax := maximum(maxNums)
-
-	return globalMax
+	return maximum(maxNums)
 }
 
 func main() {
